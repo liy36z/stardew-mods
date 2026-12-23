@@ -1,0 +1,10 @@
+{
+  "Name": "关闭箱子后自动整理 (Auto Sort Chest On Close)",
+  "Author": "Custom",
+  "Version": "1.0.0",
+  "Description": "关闭箱子界面后，自动对该箱子执行原版整理（合并同类堆叠并排序）。支持普通箱子、大箱子、石箱、祝尼魔箱等 Chest 类容器，可配置是否对冰箱生效。",
+  "UniqueID": "local.ChestAutoSortOnClose",
+  "EntryDll": "ChestAutoSortOnClose.dll",
+  "MinimumApiVersion": "4.0.0",
+  "UpdateKeys": []
+}
