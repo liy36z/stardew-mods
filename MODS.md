@@ -8,10 +8,8 @@
 
 | 模组 | 版本 | 作者 | 简介 | N 网地址 |
 | --- | --- | --- | --- | --- |
-| AutoFish | 1.6.5 | WhiteMind, WangZC, AlerHughes | 自动完成钓鱼小游戏，鱼竿自动上钩 | https://www.nexusmods.com/stardewvalley/mods/1895 |
 | Automate | 2.6.1 | Pathoschild | 把箱子放在机器旁边，机器会自动取料并把产物放回箱子；可把多个机器和箱子连成一组 | https://www.nexusmods.com/stardewvalley/mods/1063 |
 | AutomaticGates | 2.5.5 | Rakiin aKa ScheKaa | 靠近时自动开关栅栏门 | https://www.nexusmods.com/stardewvalley/mods/3109 |
-| AutoSorterBuilding | 1.2.2 | AtlasV1224 | Auto-Sorter Building 模组的 SMAPI 核心（自动分拣建筑） | https://www.nexusmods.com/stardewvalley/mods/36568 |
 | Better Crafting | 2.18.0 | Khloe Leclair | 用更好用的界面替换原版制作菜单，支持收藏、分类等 | https://www.nexusmods.com/stardewvalley/mods/11115 |
 | Convenient Inventory | 1.6.1 | gaussfire | 背包便利功能，例如快速堆叠到附近箱子、收藏物品等 | https://www.nexusmods.com/stardewvalley/mods/10384 |
 | Craft Anywhere | 1.4.0 | ZeroXPatch | 可以直接使用世界上任意箱子或冰箱里的材料制作物品 | https://www.nexusmods.com/stardewvalley/mods/41499 |
@@ -20,6 +18,7 @@
 | SkullCavernElevator | 1.6.2 | lestoph | 为骷髅洞穴增加电梯 | https://www.nexusmods.com/stardewvalley/mods/963 |
 | 祝尼魔箱自动整理 (Junimo Chest Auto Sorter) | 1.0.0 | Custom（本仓库自制） | 把祝尼魔箱共享物品栏里的物品自动整理到相连且已有该物品的普通箱子/大箱子；可配置地板/小径是否作为连接 | 无（见本仓库 `JunimoChestAutoSorter/`） |
 | 关闭箱子后自动整理 (Auto Sort Chest On Close) | 1.0.0 | Custom（本仓库自制） | 关闭箱子界面后自动对该箱子执行原版整理（合并堆叠并排序） | 无（见本仓库 `ChestAutoSortOnClose/`） |
+| 简易自动钓鱼 (Simple Auto Fish) | 1.0.0 | Custom（本仓库自制） | 拿鱼竿面向水面自动满蓄力抛竿；咬钩自动提竿；小游戏绿条自动跟随鱼并自动钓上（按不按键都行）；自动收鱼并继续下一竿 | 无（见本仓库 `SimpleAutoFish/`） |
 
 ## SMAPI 内置组件
 
