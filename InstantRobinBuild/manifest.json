@@ -1,0 +1,10 @@
+{
+  "Name": "罗宾建造立即完成 (Instant Robin Build)",
+  "Author": "Custom",
+  "Version": "1.0.0",
+  "Description": "在罗宾那里选完建造位置并确认后，建筑立刻建好，回去就能看到，不用等到第二天；罗宾处的建筑升级和房屋升级也会立即完成。",
+  "UniqueID": "local.InstantRobinBuild",
+  "EntryDll": "InstantRobinBuild.dll",
+  "MinimumApiVersion": "4.0.0",
+  "UpdateKeys": []
+}

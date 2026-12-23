@@ -14,11 +14,11 @@
 | Convenient Inventory | 1.6.1 | gaussfire | 背包便利功能，例如快速堆叠到附近箱子、收藏物品等 | https://www.nexusmods.com/stardewvalley/mods/10384 |
 | Craft Anywhere | 1.4.0 | ZeroXPatch | 可以直接使用世界上任意箱子或冰箱里的材料制作物品 | https://www.nexusmods.com/stardewvalley/mods/41499 |
 | Generic Mod Config Menu | 1.16.0 | kittycatcasey | 在游戏内提供修改其它模组配置的界面 | https://www.nexusmods.com/stardewvalley/mods/5098 |
-| Instant Buildings from Farm | 4.0.0 | Bitwise Jon | 在农场立即建造建筑和升级房屋/小屋 | https://www.nexusmods.com/stardewvalley/mods/2070 |
 | SkullCavernElevator | 1.6.2 | lestoph | 为骷髅洞穴增加电梯 | https://www.nexusmods.com/stardewvalley/mods/963 |
 | 祝尼魔箱自动整理 (Junimo Chest Auto Sorter) | 1.0.0 | Custom（本仓库自制） | 把祝尼魔箱共享物品栏里的物品自动整理到相连且已有该物品的普通箱子/大箱子；可配置地板/小径是否作为连接 | 无（见本仓库 `JunimoChestAutoSorter/`） |
 | 关闭箱子后自动整理 (Auto Sort Chest On Close) | 1.0.0 | Custom（本仓库自制） | 关闭箱子界面后自动对该箱子执行原版整理（合并堆叠并排序） | 无（见本仓库 `ChestAutoSortOnClose/`） |
 | 简易自动钓鱼 (Simple Auto Fish) | 1.0.0 | Custom（本仓库自制） | 拿鱼竿面向水面自动满蓄力抛竿；咬钩自动提竿；小游戏绿条自动跟随鱼并自动钓上（按不按键都行）；自动收鱼并继续下一竿 | 无（见本仓库 `SimpleAutoFish/`） |
+| 罗宾建造立即完成 (Instant Robin Build) | 1.0.0 | Custom（本仓库自制） | 在罗宾处选完建造位置确认后建筑立刻建好，不用等到第二天；建筑升级和房屋升级也会立即完成 | 无（见本仓库 `InstantRobinBuild/`） |
 
 ## SMAPI 内置组件
 
