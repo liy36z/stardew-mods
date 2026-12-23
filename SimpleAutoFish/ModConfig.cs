@@ -1,3 +1,5 @@
+using StardewModdingAPI.Utilities;
+
 namespace SimpleAutoFish;
 
 /// <summary>模组配置，保存在 config.json 中。</summary>
@@ -5,6 +7,9 @@ public class ModConfig
 {
     /// <summary>总开关。</summary>
     public bool Enabled { get; set; } = true;
+
+    /// <summary>游戏内切换自动钓鱼开/关的按键（默认键盘 F8、手柄 Back/视图键）。</summary>
+    public KeybindList ToggleKey { get; set; } = KeybindList.Parse("F8, ControllerBack");
 
     /// <summary>拿鱼竿面向可钓鱼的水面时自动抛竿（满蓄力）。</summary>
     public bool AutoCast { get; set; } = true;

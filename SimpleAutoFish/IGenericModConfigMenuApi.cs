@@ -1,5 +1,6 @@
 using System;
 using StardewModdingAPI;
+using StardewModdingAPI.Utilities;
 
 namespace SimpleAutoFish;
 
@@ -11,4 +12,6 @@ public interface IGenericModConfigMenuApi
     void AddSectionTitle(IManifest mod, Func<string> text, Func<string> tooltip = null);
 
     void AddBoolOption(IManifest mod, Func<bool> getValue, Action<bool> setValue, Func<string> name, Func<string> tooltip = null, string fieldId = null);
+
+    void AddKeybindList(IManifest mod, Func<KeybindList> getValue, Action<KeybindList> setValue, Func<string> name, Func<string> tooltip = null, string fieldId = null);
 }

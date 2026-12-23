@@ -6,7 +6,7 @@
     <Nullable>disable</Nullable>
     <AssemblyName>SimpleAutoFish</AssemblyName>
     <RootNamespace>SimpleAutoFish</RootNamespace>
-    <Version>1.0.1</Version>
+    <Version>1.1.0</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <DebugType>none</DebugType>

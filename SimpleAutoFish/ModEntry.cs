@@ -18,6 +18,24 @@ public class ModEntry : Mod
 
         helper.Events.GameLoop.GameLaunched += OnGameLaunched;
         helper.Events.GameLoop.UpdateTicked += OnUpdateTicked;
+        helper.Events.Input.ButtonsChanged += OnButtonsChanged;
+    }
+
+    private void OnButtonsChanged(object sender, ButtonsChangedEventArgs e)
+    {
+        if (!Context.IsWorldReady)
+            return;
+
+        if (!Config.ToggleKey.JustPressed())
+            return;
+
+        Config.Enabled = !Config.Enabled;
+        Helper.WriteConfig(Config);
+
+        Game1.addHUDMessage(new HUDMessage(Config.Enabled
+            ? "自动钓鱼：已开启"
+            : "自动钓鱼：已暂停（再按一次恢复）"));
+        Monitor.Log($"自动钓鱼已{(Config.Enabled ? "开启" : "暂停")}（切换键：{Config.ToggleKey}）。", LogLevel.Info);
     }
 
     private void OnGameLaunched(object sender, GameLaunchedEventArgs e)
@@ -34,6 +52,8 @@ public class ModEntry : Mod
         configMenu.AddSectionTitle(ModManifest, () => "简易自动钓鱼");
         configMenu.AddBoolOption(ModManifest, () => Config.Enabled, value => Config.Enabled = value,
             () => "启用", () => "总开关，关闭后不再自动钓鱼。");
+        configMenu.AddKeybindList(ModManifest, () => Config.ToggleKey, value => Config.ToggleKey = value,
+            () => "开关自动钓鱼按键", () => "游戏内按这个键可以随时暂停/恢复自动钓鱼，默认键盘 F8、手柄 Back（视图/选择）键。");
         configMenu.AddBoolOption(ModManifest, () => Config.AutoCast, value => Config.AutoCast = value,
             () => "自动抛竿", () => "拿着鱼竿面向可钓鱼的水面时自动满蓄力抛竿。");
         configMenu.AddBoolOption(ModManifest, () => Config.AutoHook, value => Config.AutoHook = value,
