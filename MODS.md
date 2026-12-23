@@ -8,6 +8,7 @@
 
 | 模组 | 版本 | 作者 | 简介 | N 网地址 |
 | --- | --- | --- | --- | --- |
+| AutoFish | 1.6.5 | WhiteMind, WangZC, AlerHughes | 自动完成钓鱼小游戏，鱼竿自动上钩 | https://www.nexusmods.com/stardewvalley/mods/1895 |
 | Automate | 2.6.1 | Pathoschild | 把箱子放在机器旁边，机器会自动取料并把产物放回箱子；可把多个机器和箱子连成一组 | https://www.nexusmods.com/stardewvalley/mods/1063 |
 | AutomaticGates | 2.5.5 | Rakiin aKa ScheKaa | 靠近时自动开关栅栏门 | https://www.nexusmods.com/stardewvalley/mods/3109 |
 | Better Crafting | 2.18.0 | Khloe Leclair | 用更好用的界面替换原版制作菜单，支持收藏、分类等 | https://www.nexusmods.com/stardewvalley/mods/11115 |
