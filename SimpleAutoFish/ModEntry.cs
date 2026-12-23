@@ -121,8 +121,9 @@ public class ModEntry : Mod
             rod.doneHoldingFish(player);
         }
 
-        // 蓄力抛竿期间保持满蓄力（抛得更远）
-        if (rod.isTimingCast)
+        // 蓄力以及蓄力后的抛竿动画期间都保持满蓄力
+        // （beginUsing 会把 castingPower 清零，而松手判定会在下一帧立刻开始抛竿，所以必须在 isCasting 阶段也持续写回 1）
+        if (rod.isTimingCast || rod.isCasting)
         {
             rod.castingPower = 1f;
         }

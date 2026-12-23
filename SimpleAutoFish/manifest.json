@@ -1,7 +1,7 @@
 {
   "Name": "简易自动钓鱼 (Simple Auto Fish)",
   "Author": "Custom",
-  "Version": "1.0.0",
+  "Version": "1.0.1",
   "Description": "拿着鱼竿面向水面会满蓄力自动抛竿；鱼咬钩自动提竿；钓鱼小游戏里绿条自动跟随鱼并自动钓上（不按键也会涨进度）；钓上来后自动把鱼收进背包并继续下一竿。",
   "UniqueID": "local.SimpleAutoFish",
   "EntryDll": "SimpleAutoFish.dll",
