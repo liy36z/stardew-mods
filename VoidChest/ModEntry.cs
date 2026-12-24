@@ -28,7 +28,10 @@ public class ModEntry : Mod
     internal const string ModDataKey = "local.VoidChest";
 
     /// <summary>自定义贴图在游戏内容管线里的资产名。</summary>
-    internal const string TextureAssetName = "Mods/local.VoidChest/assets/voidchest.png";
+    internal const string TextureAssetName = "VoidChest/Texture";
+
+    /// <summary>按原版木箱贴图重新配色生成的虚空箱贴图（16x32 一帧，共 6 帧）。</summary>
+    private Texture2D voidChestTexture;
 
     public override void Entry(IModHelper helper)
     {
@@ -49,6 +52,7 @@ public class ModEntry : Mod
         );
 
         helper.Events.Content.AssetRequested += OnAssetRequested;
+        helper.Events.Content.AssetsInvalidated += OnAssetsInvalidated;
         helper.Events.GameLoop.GameLaunched += OnGameLaunched;
         helper.Events.GameLoop.UpdateTicked += OnUpdateTicked;
     }
@@ -61,8 +65,8 @@ public class ModEntry : Mod
     {
         if (e.NameWithoutLocale.IsEquivalentTo(TextureAssetName))
         {
-            // 显式从模组文件夹加载自定义贴图，避免游戏按默认内容管线找不到 "Mods/..." 资产
-            e.LoadFromModFile<Texture2D>("assets/voidchest.png", AssetLoadPriority.Exclusive);
+            // 用原版木箱贴图重新配色的方式生成虚空箱贴图，保持与原版箱子一致的造型和开盖动画
+            e.LoadFrom(() => GetVoidChestTexture(), AssetLoadPriority.Exclusive);
             return;
         }
 
@@ -75,7 +79,7 @@ public class ModEntry : Mod
                 {
                     Name = "虚空箱",
                     DisplayName = "虚空箱",
-                    Description = "只有一个格子，放进去的任何物品都会被立刻清除（包括无法出售的物品）。它是独立物品，不会与 Automate 等自动化模组连接。",
+                    Description = "紫色魔法外观、只有一个格子，放进去的任何物品都会被立刻清除（包括无法出售的物品）。它是独立物品，不会与 Automate 等自动化模组连接。",
                     Price = 0,
                     Fragility = 0,
                     CanBePlacedOutdoors = true,
@@ -97,6 +101,129 @@ public class ModEntry : Mod
                 data["VoidChest"] = "388 30 335 1/Home/VoidChest/true/default/虚空箱";
             });
         }
+    }
+
+    // ------------------------------------------------------------------
+    // 虚空箱贴图：复用原版木箱的 6 帧造型，按亮度重新映射成魔法紫色系
+    // ------------------------------------------------------------------
+
+    private void OnAssetsInvalidated(object sender, AssetsInvalidatedEventArgs e)
+    {
+        foreach (IAssetName name in e.NamesWithoutLocale)
+        {
+            if (name.IsEquivalentTo(TextureAssetName) || name.IsEquivalentTo("TileSheets/Craftables"))
+            {
+                voidChestTexture = null;
+                break;
+            }
+        }
+    }
+
+    private Texture2D GetVoidChestTexture()
+    {
+        if (voidChestTexture != null && !voidChestTexture.IsDisposed)
+            return voidChestTexture;
+
+        // 原版大件物品贴图集；木箱 6 帧的索引为 130~135（130 关闭/图标，131 盖子起始帧，132~135 开盖动画）
+        Texture2D source = Helper.GameContent.Load<Texture2D>("TileSheets/Craftables");
+        const int sourceIndex = 130;
+        const int frameCount = 6;
+        const int frameWidth = 16;
+        const int frameHeight = 32;
+
+        Color[][] frames = new Color[frameCount][];
+        float minLum = float.MaxValue;
+        float maxLum = float.MinValue;
+
+        for (int frame = 0; frame < frameCount; frame++)
+        {
+            int index = sourceIndex + frame;
+            // 与原版 Object.getSourceRectForBigCraftable(texture, index) 相同的取帧公式
+            Rectangle rect = new Rectangle(
+                index % (source.Width / frameWidth) * frameWidth,
+                index * frameWidth / source.Width * frameHeight,
+                frameWidth,
+                frameHeight
+            );
+
+            Color[] pixels = new Color[frameWidth * frameHeight];
+            source.GetData(0, rect, pixels, 0, pixels.Length);
+            frames[frame] = pixels;
+
+            foreach (Color c in pixels)
+            {
+                if (c.A == 0)
+                    continue;
+
+                float lum = (0.299f * c.R + 0.587f * c.G + 0.114f * c.B) / 255f;
+                if (lum < minLum)
+                    minLum = lum;
+                if (lum > maxLum)
+                    maxLum = lum;
+            }
+        }
+
+        float range = Math.Max(0.001f, maxLum - minLum);
+        int frameSize = frameWidth * frameHeight;
+        Color[] result = new Color[frameSize * frameCount];
+
+        for (int frame = 0; frame < frameCount; frame++)
+        {
+            Color[] pixels = frames[frame];
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                Color c = pixels[i];
+                if (c.A == 0)
+                {
+                    result[frame * frameSize + i] = Color.Transparent;
+                    continue;
+                }
+
+                float lum = (0.299f * c.R + 0.587f * c.G + 0.114f * c.B) / 255f;
+                float t = Math.Clamp((lum - minLum) / range, 0f, 1f);
+                Color mapped = MapMagicPalette(t);
+                mapped.A = c.A;
+                result[frame * frameSize + i] = mapped;
+            }
+        }
+
+        Texture2D texture = new Texture2D(source.GraphicsDevice, frameWidth, frameHeight * frameCount);
+        texture.SetData(result);
+        voidChestTexture = texture;
+        return texture;
+    }
+
+    /// <summary>把 0~1 的亮度映射到魔法色板：深靛蓝 → 魔法紫 → 亮紫 → 冰蓝白。</summary>
+    private static Color MapMagicPalette(float t)
+    {
+        (float pos, Color color)[] stops =
+        {
+            (0.00f, new Color(16, 12, 44)),
+            (0.22f, new Color(42, 28, 104)),
+            (0.48f, new Color(88, 58, 190)),
+            (0.72f, new Color(142, 106, 255)),
+            (0.88f, new Color(188, 170, 255)),
+            (1.00f, new Color(224, 244, 255)),
+        };
+
+        for (int i = 1; i < stops.Length; i++)
+        {
+            if (t <= stops[i].pos)
+            {
+                float span = stops[i].pos - stops[i - 1].pos;
+                float local = span <= 0f ? 0f : (t - stops[i - 1].pos) / span;
+                Color a = stops[i - 1].color;
+                Color b = stops[i].color;
+                return new Color(
+                    (int)Math.Round(a.R + (b.R - a.R) * local),
+                    (int)Math.Round(a.G + (b.G - a.G) * local),
+                    (int)Math.Round(a.B + (b.B - a.B) * local),
+                    255
+                );
+            }
+        }
+
+        return stops[stops.Length - 1].color;
     }
 
     // ------------------------------------------------------------------
@@ -197,6 +324,16 @@ public class ModEntry : Mod
 
     private void OnGameLaunched(object sender, GameLaunchedEventArgs e)
     {
+        // 在主线程提前生成贴图，避免首次请求时出错
+        try
+        {
+            GetVoidChestTexture();
+        }
+        catch (Exception ex)
+        {
+            Monitor.Log($"生成虚空箱贴图失败：{ex.Message}", LogLevel.Warn);
+        }
+
         IGenericModConfigMenuApi configMenu = Helper.ModRegistry.GetApi<IGenericModConfigMenuApi>("spacechase0.GenericModConfigMenu");
         if (configMenu == null)
             return;
