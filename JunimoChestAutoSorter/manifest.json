@@ -1,7 +1,7 @@
 {
   "Name": "祝尼魔箱自动整理 (Junimo Chest Auto Sorter)",
   "Author": "Custom",
-  "Version": "1.0.0",
+  "Version": "1.0.1",
   "Description": "自动把祝尼魔箱（共享物品栏）里的物品整理到与祝尼魔箱相连、且已经含有该物品的普通箱子/大箱子中。可配置地板/小径是否作为连接；兼容 Automate 在鸡舍、小屋中收集产物到祝尼魔箱的场景。",
   "UniqueID": "local.JunimoChestAutoSorter",
   "EntryDll": "JunimoChestAutoSorter.dll",

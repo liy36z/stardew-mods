@@ -242,6 +242,10 @@ internal sealed class JunimoChestSorter
         if (chest.GlobalInventoryId != null)
             return false;
 
+        // 虚空箱（VoidChest 模组）会删除放进其中的物品，不能作为整理目标或连接通道
+        if (chest.QualifiedItemId == "(BC)VoidChest" || chest.modData.ContainsKey("local.VoidChest"))
+            return false;
+
         return chest.SpecialChestType == Chest.SpecialChestTypes.None
             || chest.SpecialChestType == Chest.SpecialChestTypes.BigChest;
     }
