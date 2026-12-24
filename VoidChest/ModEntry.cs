@@ -169,13 +169,15 @@ public class ModEntry : Mod
 
         for (int frame = 0; frame < frameCount; frame++)
         {
-            Color[] pixels = frames[frame];
-            for (int i = 0; i < pixels.Length; i++)
+            Color[] sourceFrame = frames[frame];
+            Color[] mappedFrame = new Color[frameSize];
+
+            for (int i = 0; i < sourceFrame.Length; i++)
             {
-                Color c = pixels[i];
+                Color c = sourceFrame[i];
                 if (c.A == 0)
                 {
-                    result[frame * frameSize + i] = Color.Transparent;
+                    mappedFrame[i] = Color.Transparent;
                     continue;
                 }
 
@@ -183,8 +185,11 @@ public class ModEntry : Mod
                 float t = Math.Clamp((lum - minLum) / range, 0f, 1f);
                 Color mapped = MapMagicPalette(t);
                 mapped.A = c.A;
-                result[frame * frameSize + i] = mapped;
+                mappedFrame[i] = mapped;
             }
+
+            ApplyMagicGlow(sourceFrame, mappedFrame, frame, frameWidth, frameHeight);
+            Array.Copy(mappedFrame, 0, result, frame * frameSize, frameSize);
         }
 
         Texture2D texture = new Texture2D(source.GraphicsDevice, frameWidth, frameHeight * frameCount);
@@ -198,12 +203,12 @@ public class ModEntry : Mod
     {
         (float pos, Color color)[] stops =
         {
-            (0.00f, new Color(16, 12, 44)),
-            (0.22f, new Color(42, 28, 104)),
-            (0.48f, new Color(88, 58, 190)),
-            (0.72f, new Color(142, 106, 255)),
-            (0.88f, new Color(188, 170, 255)),
-            (1.00f, new Color(224, 244, 255)),
+            (0.00f, new Color(14, 10, 40)),
+            (0.20f, new Color(38, 24, 100)),
+            (0.45f, new Color(82, 54, 188)),
+            (0.68f, new Color(132, 98, 255)),
+            (0.84f, new Color(152, 198, 255)),
+            (1.00f, new Color(232, 250, 255)),
         };
 
         for (int i = 1; i < stops.Length; i++)
@@ -224,6 +229,152 @@ public class ModEntry : Mod
         }
 
         return stops[stops.Length - 1].color;
+    }
+
+    /// <summary>
+    /// 在重新配色的原版箱子上叠加魔法光效果：
+    /// 轮廓亮边、亮部冷光、箱体外围半透明光晕、箱子上方的小星芒（开盖帧更多更亮）。
+    /// </summary>
+    private static void ApplyMagicGlow(Color[] source, Color[] mapped, int frameIndex, int width, int height)
+    {
+        bool isOpen = frameIndex >= 2;
+        Color edgeGlow = new Color(176, 236, 255);
+        Color highlightGlow = new Color(206, 244, 255);
+        Color auraNear = new Color(148, 208, 255);
+        Color auraFar = new Color(122, 120, 255);
+        Color starColor = new Color(240, 253, 255);
+
+        bool IsOpaque(int px, int py)
+        {
+            return px >= 0 && px < width && py >= 0 && py < height && source[py * width + px].A > 0;
+        }
+
+        int minX = width, maxX = -1, minY = height, maxY = -1;
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int i = y * width + x;
+                if (!IsOpaque(x, y))
+                    continue;
+
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+
+                Color color = mapped[i];
+                bool boundary = !IsOpaque(x - 1, y) || !IsOpaque(x + 1, y) || !IsOpaque(x, y - 1) || !IsOpaque(x, y + 1);
+                if (boundary)
+                    color = Blend(color, edgeGlow, isOpen ? 0.66f : 0.46f);
+
+                Color src = source[i];
+                float lum = (0.299f * src.R + 0.587f * src.G + 0.114f * src.B) / 255f;
+                if (lum > 0.55f)
+                {
+                    float factor = (isOpen ? 0.55f : 0.34f) * Math.Clamp((lum - 0.5f) * 2.4f, 0f, 1f);
+                    color = Blend(color, highlightGlow, factor);
+                }
+
+                mapped[i] = color;
+            }
+        }
+
+        // 箱体外围两圈半透明魔法光晕
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int i = y * width + x;
+                if (IsOpaque(x, y))
+                    continue;
+
+                int best = 99;
+                for (int dy = -2; dy <= 2; dy++)
+                {
+                    for (int dx = -2; dx <= 2; dx++)
+                    {
+                        if (IsOpaque(x + dx, y + dy))
+                        {
+                            int dist = Math.Max(Math.Abs(dx), Math.Abs(dy));
+                            if (dist < best)
+                                best = dist;
+                        }
+                    }
+                }
+
+                if (best == 1)
+                {
+                    Color glow = auraNear;
+                    glow.A = (byte)(isOpen ? 160 : 120);
+                    mapped[i] = glow;
+                }
+                else if (best == 2)
+                {
+                    Color glow = auraFar;
+                    glow.A = (byte)(isOpen ? 90 : 60);
+                    mapped[i] = glow;
+                }
+            }
+        }
+
+        // 箱子上方的小星芒
+        if (maxX < 0)
+            return;
+
+        int centerX = (minX + maxX) / 2;
+        int starY = minY - 3;
+        var positions = new List<Point>
+        {
+            new Point(centerX, starY),
+        };
+        if (isOpen)
+        {
+            positions.Add(new Point(centerX - 4, starY + 1));
+            positions.Add(new Point(centerX + 4, starY + 1));
+        }
+        if (frameIndex >= 4)
+        {
+            positions.Add(new Point(centerX - 2, starY - 2));
+            positions.Add(new Point(centerX + 3, starY - 1));
+        }
+
+        foreach (Point p in positions)
+        {
+            if (p.X < 0 || p.X >= width || p.Y < 0 || p.Y >= height)
+                continue;
+            if (IsOpaque(p.X, p.Y))
+                continue;
+
+            mapped[p.Y * width + p.X] = starColor;
+            PutStarArm(source, mapped, p.X - 1, p.Y, width, height, 150);
+            PutStarArm(source, mapped, p.X + 1, p.Y, width, height, 150);
+            PutStarArm(source, mapped, p.X, p.Y - 1, width, height, 150);
+            PutStarArm(source, mapped, p.X, p.Y + 1, width, height, 150);
+        }
+    }
+
+    private static void PutStarArm(Color[] source, Color[] mapped, int x, int y, int width, int height, byte alpha)
+    {
+        if (x < 0 || x >= width || y < 0 || y >= height)
+            return;
+
+        int i = y * width + x;
+        if (source[i].A > 0)
+            return;
+
+        mapped[i] = new Color((byte)210, (byte)244, (byte)255, alpha);
+    }
+
+    private static Color Blend(Color from, Color to, float amount)
+    {
+        amount = Math.Clamp(amount, 0f, 1f);
+        return new Color(
+            (int)Math.Round(from.R + (to.R - from.R) * amount),
+            (int)Math.Round(from.G + (to.G - from.G) * amount),
+            (int)Math.Round(from.B + (to.B - from.B) * amount),
+            (int)from.A
+        );
     }
 
     // ------------------------------------------------------------------
