@@ -30,9 +30,6 @@ public class ModEntry : Mod
     /// <summary>自定义贴图在游戏内容管线里的资产名。</summary>
     internal const string TextureAssetName = "VoidChest/Texture";
 
-    /// <summary>按原版木箱贴图重新配色生成的虚空箱贴图（16x32 一帧，共 6 帧）。</summary>
-    private Texture2D voidChestTexture;
-
     public override void Entry(IModHelper helper)
     {
         Config = helper.ReadConfig<ModConfig>();
@@ -52,7 +49,6 @@ public class ModEntry : Mod
         );
 
         helper.Events.Content.AssetRequested += OnAssetRequested;
-        helper.Events.Content.AssetsInvalidated += OnAssetsInvalidated;
         helper.Events.GameLoop.GameLaunched += OnGameLaunched;
         helper.Events.GameLoop.UpdateTicked += OnUpdateTicked;
     }
@@ -65,8 +61,8 @@ public class ModEntry : Mod
     {
         if (e.NameWithoutLocale.IsEquivalentTo(TextureAssetName))
         {
-            // 用原版木箱贴图重新配色的方式生成虚空箱贴图，保持与原版箱子一致的造型和开盖动画
-            e.LoadFrom(() => GetVoidChestTexture(), AssetLoadPriority.Exclusive);
+            // 从模组文件夹加载虚空箱贴图（16x32 一帧、共 6 帧）
+            e.LoadFromModFile<Texture2D>("assets/voidchest.png", AssetLoadPriority.Exclusive);
             return;
         }
 
@@ -79,7 +75,7 @@ public class ModEntry : Mod
                 {
                     Name = "虚空箱",
                     DisplayName = "虚空箱",
-                    Description = "紫色魔法外观、只有一个格子，放进去的任何物品都会被立刻清除（包括无法出售的物品）。它是独立物品，不会与 Automate 等自动化模组连接。",
+                    Description = "深紫色魔法外观、只有一个格子，放进去的任何物品都会被立刻清除（包括无法出售的物品）。它是独立物品，不会与 Automate 等自动化模组连接。",
                     Price = 0,
                     Fragility = 0,
                     CanBePlacedOutdoors = true,
@@ -101,280 +97,6 @@ public class ModEntry : Mod
                 data["VoidChest"] = "388 30 335 1/Home/VoidChest/true/default/虚空箱";
             });
         }
-    }
-
-    // ------------------------------------------------------------------
-    // 虚空箱贴图：复用原版木箱的 6 帧造型，按亮度重新映射成魔法紫色系
-    // ------------------------------------------------------------------
-
-    private void OnAssetsInvalidated(object sender, AssetsInvalidatedEventArgs e)
-    {
-        foreach (IAssetName name in e.NamesWithoutLocale)
-        {
-            if (name.IsEquivalentTo(TextureAssetName) || name.IsEquivalentTo("TileSheets/Craftables"))
-            {
-                voidChestTexture = null;
-                break;
-            }
-        }
-    }
-
-    private Texture2D GetVoidChestTexture()
-    {
-        if (voidChestTexture != null && !voidChestTexture.IsDisposed)
-            return voidChestTexture;
-
-        // 原版大件物品贴图集；木箱 6 帧的索引为 130~135（130 关闭/图标，131 盖子起始帧，132~135 开盖动画）
-        Texture2D source = Helper.GameContent.Load<Texture2D>("TileSheets/Craftables");
-        const int sourceIndex = 130;
-        const int frameCount = 6;
-        const int frameWidth = 16;
-        const int frameHeight = 32;
-
-        Color[][] frames = new Color[frameCount][];
-        float minLum = float.MaxValue;
-        float maxLum = float.MinValue;
-
-        for (int frame = 0; frame < frameCount; frame++)
-        {
-            int index = sourceIndex + frame;
-            // 与原版 Object.getSourceRectForBigCraftable(texture, index) 相同的取帧公式
-            Rectangle rect = new Rectangle(
-                index % (source.Width / frameWidth) * frameWidth,
-                index * frameWidth / source.Width * frameHeight,
-                frameWidth,
-                frameHeight
-            );
-
-            Color[] pixels = new Color[frameWidth * frameHeight];
-            source.GetData(0, rect, pixels, 0, pixels.Length);
-            frames[frame] = pixels;
-
-            foreach (Color c in pixels)
-            {
-                if (c.A == 0)
-                    continue;
-
-                float lum = (0.299f * c.R + 0.587f * c.G + 0.114f * c.B) / 255f;
-                if (lum < minLum)
-                    minLum = lum;
-                if (lum > maxLum)
-                    maxLum = lum;
-            }
-        }
-
-        float range = Math.Max(0.001f, maxLum - minLum);
-        int frameSize = frameWidth * frameHeight;
-        Color[] result = new Color[frameSize * frameCount];
-
-        for (int frame = 0; frame < frameCount; frame++)
-        {
-            Color[] sourceFrame = frames[frame];
-            Color[] mappedFrame = new Color[frameSize];
-
-            for (int i = 0; i < sourceFrame.Length; i++)
-            {
-                Color c = sourceFrame[i];
-                if (c.A == 0)
-                {
-                    mappedFrame[i] = Color.Transparent;
-                    continue;
-                }
-
-                float lum = (0.299f * c.R + 0.587f * c.G + 0.114f * c.B) / 255f;
-                float t = Math.Clamp((lum - minLum) / range, 0f, 1f);
-                Color mapped = MapMagicPalette(t);
-                mapped.A = c.A;
-                mappedFrame[i] = mapped;
-            }
-
-            ApplyMagicGlow(sourceFrame, mappedFrame, frame, frameWidth, frameHeight);
-            Array.Copy(mappedFrame, 0, result, frame * frameSize, frameSize);
-        }
-
-        Texture2D texture = new Texture2D(source.GraphicsDevice, frameWidth, frameHeight * frameCount);
-        texture.SetData(result);
-        voidChestTexture = texture;
-        return texture;
-    }
-
-    /// <summary>把 0~1 的亮度映射到魔法色板：深靛蓝 → 魔法紫 → 亮紫 → 冰蓝白。</summary>
-    private static Color MapMagicPalette(float t)
-    {
-        (float pos, Color color)[] stops =
-        {
-            (0.00f, new Color(14, 10, 40)),
-            (0.20f, new Color(38, 24, 100)),
-            (0.45f, new Color(82, 54, 188)),
-            (0.68f, new Color(132, 98, 255)),
-            (0.84f, new Color(152, 198, 255)),
-            (1.00f, new Color(232, 250, 255)),
-        };
-
-        for (int i = 1; i < stops.Length; i++)
-        {
-            if (t <= stops[i].pos)
-            {
-                float span = stops[i].pos - stops[i - 1].pos;
-                float local = span <= 0f ? 0f : (t - stops[i - 1].pos) / span;
-                Color a = stops[i - 1].color;
-                Color b = stops[i].color;
-                return new Color(
-                    (int)Math.Round(a.R + (b.R - a.R) * local),
-                    (int)Math.Round(a.G + (b.G - a.G) * local),
-                    (int)Math.Round(a.B + (b.B - a.B) * local),
-                    255
-                );
-            }
-        }
-
-        return stops[stops.Length - 1].color;
-    }
-
-    /// <summary>
-    /// 在重新配色的原版箱子上叠加魔法光效果：
-    /// 轮廓亮边、亮部冷光、箱体外围半透明光晕、箱子上方的小星芒（开盖帧更多更亮）。
-    /// </summary>
-    private static void ApplyMagicGlow(Color[] source, Color[] mapped, int frameIndex, int width, int height)
-    {
-        bool isOpen = frameIndex >= 2;
-        Color edgeGlow = new Color(176, 236, 255);
-        Color highlightGlow = new Color(206, 244, 255);
-        Color auraNear = new Color(148, 208, 255);
-        Color auraFar = new Color(122, 120, 255);
-        Color starColor = new Color(240, 253, 255);
-
-        bool IsOpaque(int px, int py)
-        {
-            return px >= 0 && px < width && py >= 0 && py < height && source[py * width + px].A > 0;
-        }
-
-        int minX = width, maxX = -1, minY = height, maxY = -1;
-        for (int y = 0; y < height; y++)
-        {
-            for (int x = 0; x < width; x++)
-            {
-                int i = y * width + x;
-                if (!IsOpaque(x, y))
-                    continue;
-
-                if (x < minX) minX = x;
-                if (x > maxX) maxX = x;
-                if (y < minY) minY = y;
-                if (y > maxY) maxY = y;
-
-                Color color = mapped[i];
-                bool boundary = !IsOpaque(x - 1, y) || !IsOpaque(x + 1, y) || !IsOpaque(x, y - 1) || !IsOpaque(x, y + 1);
-                if (boundary)
-                    color = Blend(color, edgeGlow, isOpen ? 0.66f : 0.46f);
-
-                Color src = source[i];
-                float lum = (0.299f * src.R + 0.587f * src.G + 0.114f * src.B) / 255f;
-                if (lum > 0.55f)
-                {
-                    float factor = (isOpen ? 0.55f : 0.34f) * Math.Clamp((lum - 0.5f) * 2.4f, 0f, 1f);
-                    color = Blend(color, highlightGlow, factor);
-                }
-
-                mapped[i] = color;
-            }
-        }
-
-        // 箱体外围两圈半透明魔法光晕
-        for (int y = 0; y < height; y++)
-        {
-            for (int x = 0; x < width; x++)
-            {
-                int i = y * width + x;
-                if (IsOpaque(x, y))
-                    continue;
-
-                int best = 99;
-                for (int dy = -2; dy <= 2; dy++)
-                {
-                    for (int dx = -2; dx <= 2; dx++)
-                    {
-                        if (IsOpaque(x + dx, y + dy))
-                        {
-                            int dist = Math.Max(Math.Abs(dx), Math.Abs(dy));
-                            if (dist < best)
-                                best = dist;
-                        }
-                    }
-                }
-
-                if (best == 1)
-                {
-                    Color glow = auraNear;
-                    glow.A = (byte)(isOpen ? 160 : 120);
-                    mapped[i] = glow;
-                }
-                else if (best == 2)
-                {
-                    Color glow = auraFar;
-                    glow.A = (byte)(isOpen ? 90 : 60);
-                    mapped[i] = glow;
-                }
-            }
-        }
-
-        // 箱子上方的小星芒
-        if (maxX < 0)
-            return;
-
-        int centerX = (minX + maxX) / 2;
-        int starY = minY - 3;
-        var positions = new List<Point>
-        {
-            new Point(centerX, starY),
-        };
-        if (isOpen)
-        {
-            positions.Add(new Point(centerX - 4, starY + 1));
-            positions.Add(new Point(centerX + 4, starY + 1));
-        }
-        if (frameIndex >= 4)
-        {
-            positions.Add(new Point(centerX - 2, starY - 2));
-            positions.Add(new Point(centerX + 3, starY - 1));
-        }
-
-        foreach (Point p in positions)
-        {
-            if (p.X < 0 || p.X >= width || p.Y < 0 || p.Y >= height)
-                continue;
-            if (IsOpaque(p.X, p.Y))
-                continue;
-
-            mapped[p.Y * width + p.X] = starColor;
-            PutStarArm(source, mapped, p.X - 1, p.Y, width, height, 150);
-            PutStarArm(source, mapped, p.X + 1, p.Y, width, height, 150);
-            PutStarArm(source, mapped, p.X, p.Y - 1, width, height, 150);
-            PutStarArm(source, mapped, p.X, p.Y + 1, width, height, 150);
-        }
-    }
-
-    private static void PutStarArm(Color[] source, Color[] mapped, int x, int y, int width, int height, byte alpha)
-    {
-        if (x < 0 || x >= width || y < 0 || y >= height)
-            return;
-
-        int i = y * width + x;
-        if (source[i].A > 0)
-            return;
-
-        mapped[i] = new Color((byte)210, (byte)244, (byte)255, alpha);
-    }
-
-    private static Color Blend(Color from, Color to, float amount)
-    {
-        amount = Math.Clamp(amount, 0f, 1f);
-        return new Color(
-            (int)Math.Round(from.R + (to.R - from.R) * amount),
-            (int)Math.Round(from.G + (to.G - from.G) * amount),
-            (int)Math.Round(from.B + (to.B - from.B) * amount),
-            (int)from.A
-        );
     }
 
     // ------------------------------------------------------------------
@@ -475,16 +197,6 @@ public class ModEntry : Mod
 
     private void OnGameLaunched(object sender, GameLaunchedEventArgs e)
     {
-        // 在主线程提前生成贴图，避免首次请求时出错
-        try
-        {
-            GetVoidChestTexture();
-        }
-        catch (Exception ex)
-        {
-            Monitor.Log($"生成虚空箱贴图失败：{ex.Message}", LogLevel.Warn);
-        }
-
         IGenericModConfigMenuApi configMenu = Helper.ModRegistry.GetApi<IGenericModConfigMenuApi>("spacechase0.GenericModConfigMenu");
         if (configMenu == null)
             return;
