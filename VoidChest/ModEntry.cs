@@ -39,6 +39,10 @@ public class ModEntry : Mod
             original: AccessTools.Method(typeof(StardewValley.Object), nameof(StardewValley.Object.placementAction)),
             postfix: new HarmonyMethod(typeof(ModEntry).GetMethod(nameof(PlacementPostfix), BindingFlags.Static | BindingFlags.NonPublic))
         );
+        harmony.Patch(
+            original: AccessTools.Method(typeof(Chest), nameof(Chest.GetActualCapacity)),
+            postfix: new HarmonyMethod(typeof(ModEntry).GetMethod(nameof(CapacityPostfix), BindingFlags.Static | BindingFlags.NonPublic))
+        );
 
         helper.Events.Content.AssetRequested += OnAssetRequested;
         helper.Events.GameLoop.GameLaunched += OnGameLaunched;
@@ -60,15 +64,15 @@ public class ModEntry : Mod
                 {
                     Name = "虚空箱",
                     DisplayName = "虚空箱",
-                    Description = "放进这个箱子的任何物品都会被立刻清除（包括无法出售的物品）。它是独立物品，不会与 Automate 等自动化模组连接。",
+                    Description = "只有一个格子，放进去的任何物品都会被立刻清除（包括无法出售的物品）。它是独立物品，不会与 Automate 等自动化模组连接。",
                     Price = 0,
                     Fragility = 0,
                     CanBePlacedOutdoors = true,
                     CanBePlacedIndoors = true,
                     IsLamp = false,
-                    // 复用原版木箱的贴图（TileSheets/Craftables 第 130 格，含开盖动画帧）
-                    Texture = "TileSheets/Craftables",
-                    SpriteIndex = 130,
+                    // 自定义贴图：16x32 一帧、共 6 帧（帧 0 关闭/图标，帧 1 关闭，帧 2~5 开盖动画）
+                    Texture = "Mods/local.VoidChest/assets/voidchest.png",
+                    SpriteIndex = 0,
                     // 注意：不要添加 automate_storage 等标签，否则会被自动化模组当成可连接容器
                 };
             });
@@ -140,6 +144,13 @@ public class ModEntry : Mod
                     chest.Items.Clear();
             }
         }
+    }
+
+    /// <summary>虚空箱只有 1 个格子（影响能否继续放入以及打开的界面格子数）。</summary>
+    private static void CapacityPostfix(Chest __instance, ref int __result)
+    {
+        if (Config.Enabled && IsVoidChest(__instance))
+            __result = 1;
     }
 
     internal static bool IsVoidChest(Chest chest)
