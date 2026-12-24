@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
@@ -25,6 +26,9 @@ public class ModEntry : Mod
 
     /// <summary>放在虚空箱上的标记，用于识别（与物品 ID 一起判断）。</summary>
     internal const string ModDataKey = "local.VoidChest";
+
+    /// <summary>自定义贴图在游戏内容管线里的资产名。</summary>
+    internal const string TextureAssetName = "Mods/local.VoidChest/assets/voidchest.png";
 
     public override void Entry(IModHelper helper)
     {
@@ -55,6 +59,13 @@ public class ModEntry : Mod
 
     private void OnAssetRequested(object sender, AssetRequestedEventArgs e)
     {
+        if (e.NameWithoutLocale.IsEquivalentTo(TextureAssetName))
+        {
+            // 显式从模组文件夹加载自定义贴图，避免游戏按默认内容管线找不到 "Mods/..." 资产
+            e.LoadFromModFile<Texture2D>("assets/voidchest.png", AssetLoadPriority.Exclusive);
+            return;
+        }
+
         if (e.NameWithoutLocale.IsEquivalentTo("Data/BigCraftables"))
         {
             e.Edit(asset =>
@@ -71,7 +82,7 @@ public class ModEntry : Mod
                     CanBePlacedIndoors = true,
                     IsLamp = false,
                     // 自定义贴图：16x32 一帧、共 6 帧（帧 0 关闭/图标，帧 1 关闭，帧 2~5 开盖动画）
-                    Texture = "Mods/local.VoidChest/assets/voidchest.png",
+                    Texture = TextureAssetName,
                     SpriteIndex = 0,
                     // 注意：不要添加 automate_storage 等标签，否则会被自动化模组当成可连接容器
                 };

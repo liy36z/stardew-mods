@@ -1,7 +1,7 @@
 {
   "Name": "虚空箱 (Void Chest)",
   "Author": "Custom",
-  "Version": "1.1.0",
+  "Version": "1.1.1",
   "Description": "新增可制作的虚空箱：紫色虚空外观、只有 1 个格子，放进箱子里的任何物品（包括不能出售的物品）都会被立刻清除。它是独立的自定义物品，不会被 Automate 等自动化模组识别或连接。",
   "UniqueID": "local.VoidChest",
   "EntryDll": "VoidChest.dll",
